@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Himnario Digital</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; background-color: #f5f5f5; color: #333; transition: background 0.3s, color 0.3s; }
+        
+        /* Header Azul */
+        .header { background-color: #1565C0; color: white; padding: 15px; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .header h1 { margin: 0; font-size: 20px; flex-grow: 1; }
+        .back-btn { background: none; border: none; color: white; font-size: 24px; cursor: pointer; margin-right: 15px; }
+
+        /* Buscador */
+        .search-container { background: #1976D2; padding: 10px; }
+        input#buscador { width: 95%; display: block; margin: 0 auto; padding: 10px; border: none; border-radius: 4px; font-size: 16px; }
+
+        /* Lista */
+        ul { list-style: none; padding: 0; margin: 0; padding-bottom: 50px; }
+        li.himno-item { background: white; border-bottom: 1px solid #ddd; padding: 15px; cursor: pointer; }
+        li.himno-item:active { background-color: #e3f2fd; }
+        span.numero { font-weight: bold; color: #1565C0; margin-right: 10px; }
+
+        /* Pantalla Lectura */
+        #pantalla-lectura { display: none; min-height: 100vh; background: white; }
+        
+        /* Barra de Botones (Zoom/Noche) */
+        .toolbar { background: #e0e0e0; padding: 10px; text-align: center; position: sticky; top: 60px; border-bottom: 1px solid #ccc; }
+        .toolbar button { background: white; border: 1px solid #999; padding: 5px 15px; margin: 0 5px; border-radius: 20px; font-size: 14px; cursor: pointer; }
+        
+        #letra-contenido { padding: 20px; max-width: 600px; margin: 0 auto; font-size: 22px; line-height: 1.6; }
+        .titulo-himno { text-align: center; color: #1565C0; margin-top: 10px; }
+        .categoria { text-align: center; color: #777; font-style: italic; font-size: 14px; margin-bottom: 20px; }
+
+        /* MODO NOCHE */
+        body.dark-mode { background-color: #121212; color: #ddd; }
+        body.dark-mode .header { background-color: #000000; }
+        body.dark-mode #pantalla-lectura { background-color: #121212; }
+        body.dark-mode li.himno-item { background-color: #1e1e1e; border-bottom: 1px solid #333; }
+        body.dark-mode .toolbar { background-color: #333; border-color: #555; }
+        body.dark-mode .toolbar button { background-color: #424242; color: white; border-color: #666; }
+        body.dark-mode .titulo-himno { color: #90caf9; }
+        body.dark-mode .numero { color: #90caf9; }
+    </style>
+</head>
+<body>
+
+    <div id="pantalla-lista">
+        <div class="header"><h1>Himnario</h1></div>
+        <div class="search-container"><input type="text" id="buscador" placeholder="Buscar himno..."></div>
+        <ul id="lista-himnos"></ul>
+    </div>
+
+    <div id="pantalla-lectura">
+        <div class="header">
+            <button class="back-btn" onclick="volver()">&#8592;</button>
+            <h1>Lectura</h1>
+        </div>
+        <div class="toolbar">
+            <button onclick="cambiarModo()">🌙 / ☀️</button>
+            <button onclick="cambiarTamano(-2)">A -</button>
+            <button onclick="cambiarTamano(2)">A +</button>
+        </div>
+        <h2 id="titulo-lectura" class="titulo-himno"></h2>
+        <div id="categoria-lectura" class="categoria"></div>
+        <div id="letra-contenido"></div>
+    </div>
+
+    <script>
+        // --- AQUÍ ESTÁN TUS DATOS (INTEGRADOS) ---
+        const baseDeDatos = [
+                                {
+                                    "id": 1,
+                                    "titulo": "Adorarle",
+                                    "letra": [
+                                            "1.",
+                                            "Dad al Padre toda gloria,",
+                                            "Dad al Hijo todo honor;",
+                                            "Y al Espíritu Divino,",
+                                            "Alabanzas de loor.",
+                                            "",
+                                            "CORO:",
+                                            "Adoradle, adoradle.",
+                                            "Adorad al Salvador;",
+                                            "Tributadle toda gloria,",
+                                            "Pueblo suyo por su grande amor.",
+                                            "",
+                                            "2.",
+                                            "Adoradle, oh Iglesia",
+                                            "Redimida por Jesús.",
+                                            "Rescatada por su gracia,",
+                                            "Guiada por su amor y Luz.",
+                                            "",
+                                            "3.",
+                                            "Entonadle un canto nuevo",
+                                            "Huestes libres, del Señor;",
+                                            "Tierra, mar y altos cielos,",
+                                            "Gloria dan al Trino Dios.",
+                                            "",
+                                            "CORO:",
+                                            "Yo te adoro, yo te adoro,",
+                                            "Yo te adoro, buen Jesús;",
+                                            "Hoy te adoro reverente,",
+                                            "Oh, Cordero santo de mi Dios."
+                                            ],
+                                    "categoria": "Adoración"
+                                },
+                                {
+                                    "id": 2,
+                                    "titulo": "DULCE COMUNIÓN",
+                                    "letra": [
+                                            "1.",
+                                            "Dulce comunión la que gozo ya",
+                                            "En los brazos de mi Salvador;",
+                                            "¡Qué gran bendición en su paz me da!",
+                                            "¡Oh! Yo siento en mi su tierno amor.",
+                                            "",
+                                            "CORO:",
+                                            "Libre, salvo,",
+                                            "Del pecado y del temor.",
+                                            "Libre, salvo,",
+                                            "En los brazos de mi Salvador.",
+                                            "",
+                                            "2.",
+                                            "¡Cuán dulce es vivir, cuán dulce es gozar!",
+                                            "En los brazos de mi Salvador;",
+                                            "Allí quiero ir y con El morar,",
+                                            "Siendo objeto de su tierno amor.",
+                                            "",
+                                            "3.",
+                                            "No hay que temer, ni que desconfiar,",
+                                            "En los brazos de mi Salvador;",
+                                            "Por su gran poder El me guardará",
+                                            "De los lazos del engañador."
+                                            ],
+                                    "categoria": "Salvación"
+                                },
+                                {
+                                    "id": 3,
+                                    "titulo": "CERCA DE TI, SEÑOR",
+                                    "letra": [
+                                                "1.",
+                                                "Cerca de Ti, Señor,",
+                                                "Quiero morar;",
+                                                "Tu grande y tierno amor",
+                                                "Quiero gozar.",
+                                                "Llena mi pobre ser,",
+                                                "Limpia mi corazón,",
+                                                "Hazme tu rostro ver",
+                                                "En comunión.",
+                                                "",
+                                                "2.",
+                                                "Pasos inciertos doy,",
+                                                "El sol se va;",
+                                                "Mas si contigo estoy,",
+                                                "No temo ya.",
+                                                "Himnos de gratitud",
+                                                "Ferviente cantaré.",
+                                                "Y fiel a Ti, Jesús,",
+                                                "Siempre seré.",
+                                                "",
+                                                "3.",
+                                                "Día feliz veré",
+                                                "Creyendo en Ti,",
+                                                "En que yo habitaré,",
+                                                "Cerca de Ti.",
+                                                "Mi voz alabará,",
+                                                "Tu dulce nombre allí,",
+                                                "Y mi alma gozará,",
+                                                "Cerca de ti."
+                                            ],
+                                    "categoria": "Alabanza"
+                                },
+
+                                {
+                                    "id": 4,
+                                    "titulo": "EL GRAN MÉDICO",
+                                    "letra": [
+                                            "1.",
+                                            "La tierna voz del Salvador",
+                                            "Nos habla conmovida.",
+                                            "Venid al Médico de amor,",
+                                            "Que da a los muertos vida.",
+                                            "",
+                                            "CORO:",
+                                            "El tiene toda potestad,",
+                                            "Puede sanar la enfermedad;",
+                                            "Lleno de gracia y caridad",
+                                            "Es nuestro Jesucristo.",
+                                            "",
+                                            "2.",
+                                            "Confía tú, a quien Satán",
+                                            "Por años ha ligado.",
+                                            "Tu fe te salva, vete en paz,",
+                                            "De enfermedad librado.",
+                                            "",
+                                            "3.",
+                                            "Los sordos oyen, ciegos ven",
+                                            "Pues Cristo es quien les habla;",
+                                            "Los cojos saltan y andan bien,",
+                                            "Por fe en su palabra.",
+                                            "",
+                                            "4.",
+                                            "Así señales seguirán",
+                                            "Donde haya fe ferviente;",
+                                            "A los demonios echarán",
+                                            "Y sanará la gente."
+                                            ],
+                                    "categoria": "Alabanza"
+                                },
+                                {
+                                    "id": 5,
+                                    "titulo": "¿TE SIENTES CASI?",
+                                    "letra": [
+                                            "1.",
+                                            "¿Te sientes casi resuelto ya?",
+                                            "¿Te falta poco para creer?",
+                                            "Pues, ¿por qué dices a Jesucristo:",
+                                            "“Hoy no, mañana te seguiré”?",
+                                            "",
+                                            "2.",
+                                            "¿Te sientes casi resuelto ya?",
+                                            "Pues vence el casi, a Cristo ven,",
+                                            "Que hoy es tiempo, pero mañana",
+                                            "Sobrado tarde pudiera ser.",
+                                            "",
+                                            "3.",
+                                            "Sabes que el “casi” no da valor",
+                                            "En la presencia del justo Juez.",
+                                            "¡Ay del que muere casi creyendo!",
+                                            "¡Completamente perdido es!"
+                                            ],
+                                    "categoria": "Alabanza"
+                                },
+
+                                {
+                                    "id": 6,
+                                    "titulo": "EL VIENE EN GLORIA",
+                                    "letra": [
+                                                            "1.",
+                                                "Oh, proclamad con alegría;",
+                                                "Jesús viene en gloria.",
+                                                "De noche o bien en pleno día",
+                                                "Del cielo el Rey descenderá.",
+                                                "",
+                                                            "CORO:",
+                                                "Oh, anuncia la historia:",
+                                                "El Salvador en plena gloria,",
+                                                "En triunfo y victoria,",
+                                                "Al mundo pronto volverá.",
+                                                "",
+                                                "2.",
+                                                "Velad y orad con esperanza,",
+                                                "Jesús viene en gloria.",
+                                                "Señor tu pueblo no descansa,",
+                                                "Velando en fe te aguardará.",
+                                                "",
+                                                "3.",
+                                                "Mirad que fiel a su promesa;",
+                                                "Jesús viene en gloria.",
+                                                "Que no te coja de sorpresa",
+                                                "Pues de repente volverá.",
+                                                "",
+                                                "4.",
+                                                "Oh, dad al Rey la bienvenida",
+                                                "Jesús viene en gloria.",
+                                                "Quien tenga lámpara encendida,",
+                                                "A regias bodas entrará."
+                                                ],
+                                    "categoria": "Alabanza"
+                                },
+
+                                {
+                                    "id": 7,
+                                    "titulo": "TODO A CRISTO YO ME RINDO",
+                                    "letra": [
+                                            "           1.             ",
+                                            "Todo a Cristo yo me rindo,",
+                                            "Porque anhelo serle fiel;",
+                                            "Para siempre quiero amarle,",
+                                            "Y agradarle sólo a Él.",
+                                            "",
+                                            "CORO:",
+                                            "Yo me rindo a Ti,",
+                                            "Yo me rindo a Ti,",
+                                            "Alma y cuerpo, amante Cristo,",
+                                            "Yo me entrego a Ti.",
+                                            "",
+                                            "2.",
+                                            "Todo a Cristo yo me rindo,",
+                                            "A sus pies postrado estoy;",
+                                            "Los placeres he dejado,",
+                                            "Y le sigo desde hoy.",
+                                            "",
+                                            "3.",
+                                            "Todo a Cristo yo me rindo,",
+                                            "Sí, de todo corazón;",
+                                            "Yo le entrego alma y cuerpo,",
+                                            "Busco hoy su santa unción.",
+                                            "",
+                                            "4.",
+                                            "Todo a Cristo he rendido,",
+                                            "Siento el fuego de su amor;",
+                                            "¡Oh, qué gozo hay en mi alma!",
+                                            "¡Gloria, gloria a mi Señor!"
+                                            ],
+                                    "categoria": "Consagración"
+                                },
+
+                                {
+                                    "id": 8,
+                                    "titulo": "La Siembra",
+                                    "letra": [
+                                            "1.",
+                                            "Sembraré la simiente preciosa",
+                                            "Del glorioso evangelio de amor;",
+                                            "Sembraré, sembraré mientras viva,",
+                                            "Dejaré el resultado al Señor.",
+                                            "",
+                                            "CORO:",
+                                            "Sembraré, sembraré,",
+                                            "Mientras viva, simiente de amor;",
+                                            "Segaré, segaré,",
+                                            "Más allá en la mansión del Señor.",
+                                            "",
+                                            "2.",
+                                            "Sembraré en corazones sensibles",
+                                            "La doctrina del Dios de perdón;",
+                                            "Sembraré, sembraré mientras viva,",
+                                            "Dejaré el resultado al Señor.",
+                                            "",
+                                            "3.",
+                                            "Sembraré en corazones de piedra",
+                                            "La bendita palabra de Dios;",
+                                            "Sembraré, sembraré mientras viva,",
+                                            "Dejaré el resultado al Señor."
+                                            ],
+                                    "categoria": "Evangelismo"
+                                },
+
+                                {
+                                    "id": 9,
+                                    "titulo": "Oh, Cristo Amado",
+                                    "letra": [
+                                            
+                                            "1.",
+                                            "Oh, Cristo amado, bendito Salvador,",
+                                            "Por ti he dejado la senda del error.",
+                                            "Yo quiero servirte pues Tú me amaste a mí.",
+                                            "Si antes no te amaba, si antes no te amaba,",
+                                            "Si antes no te amaba, Señor, ahora sí.",
+                                            "",
+                                            "CORO:",
+                                            "Y al llegar al cielo así será mi canto:",
+                                            "Yo era vil, indigno; yo era vil, indigno,",
+                                            "Yo era vil, indigno, mas Cristo me salvó.",
+                                            "",
+                                            "2.",
+                                            "Yo te amo Jesús, porque en tu infinito amor",
+                                            "Tuviste en desprecio vergüenza y dolor;",
+                                            "Corona de espinas llevaste Tú por mí,",
+                                            "Si antes no te amaba, si antes no te amaba,",
+                                            "Si antes no te amaba, Señor, ahora sí.",
+                                            "",
+                                            "3.",
+                                            "En vida y en muerte, yo siempre te amaré,",
+                                            "Y con alabanzas mi voz entonaré,",
+                                            "Porque en un madero moriste Tú por mí,",
+                                            "Si antes no te amaba, si antes no te amaba,",
+                                            "Si antes no te amaba, Señor, ahora sí.",
+                                            "",
+                                            "4.",
+                                            "En santa morada de gozo perennal,",
+                                            "A Cristo Jesús, el Cordero inmortal,",
+                                            "Por siempre cantaré ¡oh qué gozo para mí!",
+                                            "Si antes no te amaba, si antes no te amaba,",
+                                            "Si antes no te amaba, Señor, ahora sí."
+                                
+                                            ],
+                                    "categoria": "Evangelismo"
+                                },
+                                {
+                                    "id": 10,
+                                    "titulo": "MELODIAS CELESTIALES",
+                                    "letra": [
+                                            
+                                            "1.",
+                                                "Dulces melodías cantaré,",
+                                                "De alabanzas al Señor,",
+                                                "A su nombre gloria yo daré,",
+                                                "Por su incomparable amor.",
+                                                "",
+                                                "CORO:",
+                                                "De Jesús el nombre",
+                                                "Siempre alabaré,",
+                                                "Canta mi alma alegre",
+                                                "Melodías a mi Rey.",
+                                                "",
+                                                "2.",
+                                                "Yo vivía en sombras y en dolor,",
+                                                "Triste, herido, pobre, vil,",
+                                                "Mas la tierna mano del Señor",
+                                                "Me condujo a su redil.",
+                                                "",
+                                                "3.",
+                                                "Fuente perennal de gracia hallé",
+                                                "Al amparo de su amor,",
+                                                "Su sonriente faz me inspira fe,",
+                                                "Esperanza y gran valor.",
+                                                "",
+                                                "4.",
+                                                "Aunque por el valle de aflicción",
+                                                "Tenga que pasar aquí,",
+                                                "Mi Jesús dará su protección,",
+                                                "Él se acordará de mí.",
+                                                "",
+                                                "5.",
+                                                "La rosada aurora anuncia ya",
+                                                "Que Jesús por mí vendrá,",
+                                                "Mi alma alegre con Él reinará",
+                                                "En la celestial ciudad."
+                                
+                                            ],
+                                    "categoria": "Evangelismo"
+                                }
+                                ];
+
+        // --- LÓGICA DE LA APP ---
+        let tamanoActual = 22;
+        let modoOscuro = false;
+
+        function renderizarLista(filtro = "") {
+            const listaUI = document.getElementById('lista-himnos');
+            listaUI.innerHTML = "";
+            
+            const filtrados = baseDeDatos.filter(h => 
+                h.titulo.toLowerCase().includes(filtro.toLowerCase()) || 
+                h.id.toString().includes(filtro)
+            );
+
+            if(filtrados.length === 0) {
+                listaUI.innerHTML = "<div style='padding:20px; text-align:center;'>No encontrado</div>";
+                return;
+            }
+
+            filtrados.forEach(h => {
+                const li = document.createElement('li');
+                li.className = 'himno-item';
+                li.innerHTML = `<span class="numero">${h.id}.</span> ${h.titulo}`;
+                li.onclick = () => abrirHimno(h);
+                listaUI.appendChild(li);
+            });
+        }
+
+        function abrirHimno(himno) {
+            document.getElementById('pantalla-lista').style.display = 'none';
+            document.getElementById('pantalla-lectura').style.display = 'block';
+            window.scrollTo(0,0);
+
+            document.getElementById('titulo-lectura').innerText = himno.id + ". " + himno.titulo;
+            document.getElementById('categoria-lectura').innerText = himno.categoria;
+            
+            const divLetra = document.getElementById('letra-contenido');
+            divLetra.innerHTML = "";
+            divLetra.style.fontSize = tamanoActual + "px";
+
+            himno.letra.forEach(linea => {
+                if(linea === "") {
+                    divLetra.appendChild(document.createElement('br'));
+                } else {
+                    const p = document.createElement('div');
+                    p.innerText = linea;
+                    divLetra.appendChild(p);
+                }
+            });
+        }
+
+        function volver() {
+            document.getElementById('pantalla-lectura').style.display = 'none';
+            document.getElementById('pantalla-lista').style.display = 'block';
+        }
+
+        function cambiarTamano(n) {
+            tamanoActual += n;
+            if(tamanoActual < 14) tamanoActual = 14;
+            if(tamanoActual > 50) tamanoActual = 50;
+            document.getElementById('letra-contenido').style.fontSize = tamanoActual + "px";
+        }
+
+        function cambiarModo() {
+            modoOscuro = !modoOscuro;
+            if(modoOscuro) document.body.classList.add('dark-mode');
+            else document.body.classList.remove('dark-mode');
+        }
+
+        // Iniciar buscador
+        document.getElementById('buscador').addEventListener('input', (e) => renderizarLista(e.target.value));
+        
+        // Iniciar app
+        renderizarLista();
+    </script>
+</body>
+</html>
